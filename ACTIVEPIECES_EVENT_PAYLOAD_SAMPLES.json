@@ -1,0 +1,107 @@
+{
+  "USER_REGISTER": {
+    "event": "USER_REGISTER",
+    "payload": {
+      "email": "user@example.com"
+    },
+    "meta": {
+      "user_id": 15,
+      "user_name": "Nguyen Van A",
+      "ip": "171.244.0.10",
+      "time": "2026-04-06 10:30:00"
+    }
+  },
+  "PLACE_SUBMIT": {
+    "event": "PLACE_SUBMIT",
+    "payload": {
+      "name": "Bet Coffee & Tea",
+      "address": "72 Nguyen Van Troi, Da Lat",
+      "category": "Cafe",
+      "area": "Da Lat",
+      "phone": "0909000000",
+      "user_submit": "Nguyen Van A"
+    },
+    "meta": {
+      "user_id": 15,
+      "user_name": "Nguyen Van A",
+      "ip": "171.244.0.10",
+      "time": "2026-04-06 10:31:00"
+    }
+  },
+  "FEED_CREATE": {
+    "event": "FEED_CREATE",
+    "payload": {
+      "content": "Hom nay minh vua di san may Da Lat luc 5h30 sang.",
+      "link": "https://ladoguide.test/@nguyenvana/posts/12"
+    },
+    "meta": {
+      "user_id": 15,
+      "user_name": "Nguyen Van A",
+      "ip": "171.244.0.10",
+      "time": "2026-04-06 10:32:00"
+    }
+  },
+  "FEED_COMMENT": {
+    "event": "FEED_COMMENT",
+    "payload": {
+      "content": "Ban chup o diem nao vay?",
+      "feed_id": 12,
+      "link": "https://ladoguide.test/@nguyenvana/posts/12"
+    },
+    "meta": {
+      "user_id": 16,
+      "user_name": "Tran Thi B",
+      "ip": "171.244.0.11",
+      "time": "2026-04-06 10:33:00"
+    }
+  },
+  "REVIEW_CREATE": {
+    "event": "REVIEW_CREATE",
+    "payload": {
+      "place_name": "Thac Pongour",
+      "rating": 5,
+      "content": "Canh dep, sach, de di, rat hop gia dinh.",
+      "images_count": 2,
+      "link": "https://ladoguide.test/dia-diem/thac-pongour"
+    },
+    "meta": {
+      "user_id": 16,
+      "user_name": "Tran Thi B",
+      "ip": "171.244.0.11",
+      "time": "2026-04-06 10:34:00"
+    }
+  },
+  "REPORT_CREATE": {
+    "event": "REPORT_CREATE",
+    "payload": {
+      "reporter": "Tran Thi B",
+      "reason": "Noi dung sai su that",
+      "target_link": "https://ladoguide.test/dia-diem/thac-pongour#reviews"
+    },
+    "meta": {
+      "user_id": 16,
+      "user_name": "Tran Thi B",
+      "ip": "171.244.0.11",
+      "time": "2026-04-06 10:35:00"
+    }
+  },
+  "AI_REWRITE_REQUEST": {
+    "event": "AI_REWRITE_REQUEST",
+    "payload": {
+      "place_id": 321,
+      "title": "Thac Pongour",
+      "description": "Thac dep, rong, co nhieu goc chup anh."
+    },
+    "meta": {
+      "user_id": 15,
+      "user_name": "Nguyen Van A",
+      "ip": "171.244.0.10",
+      "time": "2026-04-06 10:36:00"
+    }
+  },
+  "AI_UPDATE_DESCRIPTION_CALLBACK": {
+    "secret": "AI_SECRET",
+    "place_id": 321,
+    "description": "Thac Pongour la diem den noi bat voi thac nuoc rong, phong canh mo va nhieu goc check-in phu hop cho du khach yeu thien nhien."
+  }
+}
