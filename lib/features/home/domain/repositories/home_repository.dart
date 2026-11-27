@@ -1,5 +1,5 @@
-import '../../data/models/destination_model.dart';
+import '../entities/destination.dart';
 
 abstract class HomeRepository {
-  Future<List<DestinationModel>> getFeaturedDestinations();
+  Future<List<Destination>> getFeaturedDestinations();
 }

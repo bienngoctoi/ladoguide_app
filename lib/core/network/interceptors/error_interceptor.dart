@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../../base/app_exception.dart';
 import '../auth_event_bus.dart';
 
 class ErrorInterceptor extends Interceptor {
@@ -10,26 +9,18 @@ class ErrorInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    final statusCode = err.response?.statusCode;
-    if (statusCode == 401) {
-      _authEventBus.emitUnauthorized(
-        PendingRequest(
-          requestOptions: err.requestOptions,
-          handler: handler,
-        ),
-      );
-      return;
+    final options = err.requestOptions;
+    if (err.response?.statusCode == 401 &&
+        options.extra[AuthRequestPolicy.skipRecovery] != true &&
+        options.extra[AuthRequestPolicy.retried] != true &&
+        !AuthRequestPolicy.isAuthEndpoint(options)) {
+      if (_authEventBus.emitUnauthorized(
+        PendingRequest(requestOptions: options, handler: handler, error: err),
+      )) {
+        return;
+      }
     }
-
-    if (err.type == DioExceptionType.connectionTimeout) {
-      handler.reject(
-        DioException(
-          requestOptions: err.requestOptions,
-          error: AppException('Connection timeout'),
-        ),
-      );
-      return;
-    }
+    // Preserve status, response, timeout/cancellation type and original error.
     handler.next(err);
   }
 }

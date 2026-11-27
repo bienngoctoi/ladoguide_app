@@ -8,7 +8,10 @@ class HomeRepositoryImpl implements HomeRepository {
   final HomeRemoteDataSource _remoteDataSource;
 
   @override
-  Future<List<DestinationModel>> getFeaturedDestinations() {
-    return _remoteDataSource.getFeaturedDestinations();
+  Future<List<DestinationModel>> getFeaturedDestinations() async {
+    final response = await _remoteDataSource.getFeaturedDestinations();
+    return response.requireData(
+      failureMessage: 'Không tải được dữ liệu địa điểm.',
+    );
   }
 }

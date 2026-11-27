@@ -17,10 +17,7 @@ class DioClient {
     dio.interceptors.addAll([
       authInterceptor,
       errorInterceptor,
-      if (kDebugMode) ...[
-        LoggingInterceptor(),
-        CurlLoggerInterceptor(),
-      ],
+      if (kDebugMode) ...[LoggingInterceptor(), CurlLoggerInterceptor()],
     ]);
   }
 

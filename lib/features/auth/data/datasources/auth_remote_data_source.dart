@@ -1,39 +1,32 @@
-import '../../../../core/services/network_service.dart';
+import 'package:dio/dio.dart' hide Headers;
+import 'package:retrofit/retrofit.dart';
+
+import '../../../../core/base/api_response.dart';
+import '../../../../core/network/auth_event_bus.dart';
+import '../models/auth_request.dart';
 import '../models/auth_token_model.dart';
 
-class AuthRemoteDataSource {
-  AuthRemoteDataSource(this._networkService);
+part 'auth_remote_data_source.g.dart';
 
-  final NetworkService _networkService;
+@RestApi()
+abstract class AuthRemoteDataSource {
+  factory AuthRemoteDataSource(Dio dio, {String? baseUrl}) =
+      _AuthRemoteDataSource;
 
-  Future<AuthTokenModel> login({
-    required String email,
-    required String password,
-  }) async {
-    final response = await _networkService.post<AuthTokenModel>(
-      '/auth/login',
-      body: {
-        'email': email,
-        'password': password,
-      },
-      mapper: (raw) => AuthTokenModel.fromJson(raw as Map<String, dynamic>),
-    );
-    return response.data!;
-  }
+  @POST('/auth/login')
+  @Extra({AuthRequestPolicy.skipRecovery: true})
+  Future<ApiResponse<AuthTokenModel>> login(@Body() LoginRequest request);
 
-  Future<AuthTokenModel> refreshToken(String refreshToken) async {
-    final response = await _networkService.post<AuthTokenModel>(
-      '/auth/refresh',
-      body: {'refresh_token': refreshToken},
-      mapper: (raw) => AuthTokenModel.fromJson(raw as Map<String, dynamic>),
-    );
-    return response.data!;
-  }
+  @POST('/auth/refresh')
+  @Extra({AuthRequestPolicy.skipRecovery: true})
+  Future<ApiResponse<AuthTokenModel>> refreshToken(
+    @Body() RefreshTokenRequest request,
+  );
 
-  Future<void> logout(String refreshToken) async {
-    await _networkService.post<dynamic>(
-      '/auth/logout',
-      body: {'refresh_token': refreshToken},
-    );
-  }
+  @POST('/auth/logout')
+  @Extra({AuthRequestPolicy.skipRecovery: true})
+  Future<void> logout(
+    @Body() RefreshTokenRequest request, {
+    @Header('Authorization') String? authorization,
+  });
 }

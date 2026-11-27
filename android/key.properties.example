@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git). Use an existing upload/release key.
+# storeFile is absolute or relative to the android directory.
+storeFile=/absolute/path/to/ladoguide-upload.jks
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyAlias=upload
+keyPassword=REPLACE_WITH_KEY_PASSWORD

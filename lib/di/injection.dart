@@ -20,9 +20,11 @@ import '../core/services/toast_service.dart';
 import '../core/storage/storage_service.dart';
 import '../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../features/auth/data/repositories/auth_repository_impl.dart';
+import '../features/auth/domain/repositories/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/home/data/datasources/home_remote_data_source.dart';
 import '../features/home/data/repositories/home_repository_impl.dart';
+import '../features/home/domain/repositories/home_repository.dart';
 import '../features/home/presentation/bloc/home_bloc.dart';
 
 final sl = GetIt.instance;
@@ -32,10 +34,7 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton(() => sharedPreferences);
   sl.registerLazySingleton(() => const FlutterSecureStorage());
   sl.registerLazySingleton(
-    () => StorageService(
-      secureStorage: sl(),
-      sharedPreferences: sl(),
-    ),
+    () => StorageService(secureStorage: sl(), sharedPreferences: sl()),
   );
 
   sl.registerLazySingleton(AuthEventBus.new);
@@ -64,21 +63,22 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton(() => AuthInterceptor(sl()));
   sl.registerLazySingleton(() => ErrorInterceptor(sl()));
   sl.registerLazySingleton(
-    () => DioClient(
-      dio: sl(),
-      authInterceptor: sl(),
-      errorInterceptor: sl(),
-    ),
+    () => DioClient(dio: sl(), authInterceptor: sl(), errorInterceptor: sl()),
   );
   sl.registerLazySingleton(() => NetworkService(sl()));
 
-  sl.registerLazySingleton(() => AuthRemoteDataSource(sl()));
+  sl.registerLazySingleton(() => AuthRemoteDataSource(sl<DioClient>().dio));
   sl.registerLazySingleton(() => AuthRepositoryImpl(sl(), sl()));
-  sl.registerLazySingleton(() => HomeRemoteDataSource(sl()));
+  sl.registerLazySingleton<AuthRepository>(() => sl<AuthRepositoryImpl>());
+  sl.registerLazySingleton(() => HomeRemoteDataSource(sl<DioClient>().dio));
   sl.registerLazySingleton(() => HomeRepositoryImpl(sl()));
+  sl.registerLazySingleton<HomeRepository>(() => sl<HomeRepositoryImpl>());
 
-  sl.registerSingleton(AuthBloc(sl()));
-  sl.registerLazySingleton(() => HomeBloc(sl()));
+  sl.registerSingleton(
+    AuthBloc(sl<AuthRepository>()),
+    dispose: (bloc) => bloc.close(),
+  );
+  sl.registerFactory(() => HomeBloc(sl<HomeRepository>()));
 
   sl.registerSingleton(
     AuthFlowCoordinator(
@@ -86,7 +86,7 @@ Future<void> configureDependencies() async {
       authBloc: sl(),
       bottomSheetService: sl(),
       networkService: sl(),
-      authRepository: sl(),
+      authRepository: sl<AuthRepository>(),
     ),
   );
 }

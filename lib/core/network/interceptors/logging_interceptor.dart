@@ -1,48 +1,44 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
 
+import 'log_redactor.dart';
+
 class LoggingInterceptor extends Interceptor {
+  LoggingInterceptor({void Function(String)? logMessage})
+    : _logMessage = logMessage ?? _defaultLog;
+
+  final void Function(String) _logMessage;
+
+  static void _defaultLog(String message) => log(message, name: 'Dio');
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    log(
-      '[REQ] ${options.method} ${options.uri}\n'
-      'headers=${options.headers}\n'
-      'query=${options.queryParameters}\n'
-      'body=${_safeEncode(options.data)}',
-      name: 'Dio',
+    _logMessage(
+      '[REQ] ${options.method} ${LogRedactor.uri(options.uri)}\n'
+      'headers=${LogRedactor.map(options.headers)}\n'
+      'query=${LogRedactor.map(options.queryParameters)}\n'
+      'body=${LogRedactor.encode(options.data)}',
     );
     handler.next(options);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    log(
-      '[RES] ${response.statusCode} ${response.requestOptions.method} ${response.requestOptions.uri}\n'
-      'data=${_safeEncode(response.data)}',
-      name: 'Dio',
+    _logMessage(
+      '[RES] ${response.statusCode} ${response.requestOptions.method} ${LogRedactor.uri(response.requestOptions.uri)}\n'
+      'data=${LogRedactor.encode(response.data)}',
     );
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    log(
-      '[ERR] ${err.response?.statusCode} ${err.requestOptions.method} ${err.requestOptions.uri}\n'
-      'message=${err.message}\n'
-      'data=${_safeEncode(err.response?.data)}',
-      name: 'Dio',
+    _logMessage(
+      '[ERR] ${err.response?.statusCode} ${err.requestOptions.method} ${LogRedactor.uri(err.requestOptions.uri)}\n'
+      'type=${err.type.name}\n'
+      'data=${LogRedactor.encode(err.response?.data)}',
     );
     handler.next(err);
-  }
-
-  String _safeEncode(Object? value) {
-    if (value == null) return 'null';
-    try {
-      return const JsonEncoder.withIndent('  ').convert(value);
-    } catch (_) {
-      return value.toString();
-    }
   }
 }

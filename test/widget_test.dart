@@ -1,14 +1,93 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ladoguide_app/core/services/navigation_service.dart';
+import 'package:ladoguide_app/core/services/toast_service.dart';
+import 'package:ladoguide_app/di/injection.dart';
+import 'package:ladoguide_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:ladoguide_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:ladoguide_app/features/auth/presentation/widgets/login_bottom_sheet.dart';
+
+class _LoginRepository extends Fake implements AuthRepository {
+  String? email;
+  String? password;
+
+  @override
+  Future<void> login({required String email, required String password}) async {
+    this.email = email;
+    this.password = password;
+    throw Exception('Invalid credentials');
+  }
+}
+
+class _SilentToast extends ToastService {
+  _SilentToast() : super(NavigationService());
+
+  @override
+  Future<void> showLoading([String message = '']) async {}
+  @override
+  void dismissLoading() {}
+  @override
+  void error(String message) {}
+}
 
 void main() {
-  test('basic smoke test', () {
-    expect(1 + 1, 2);
+  late _LoginRepository repository;
+  late AuthBloc bloc;
+
+  setUp(() async {
+    await sl.reset();
+    repository = _LoginRepository();
+    bloc = AuthBloc(repository);
+    sl.registerSingleton<ToastService>(_SilentToast());
+  });
+
+  tearDown(() async {
+    await bloc.close();
+    await sl.reset();
+  });
+
+  Future<void> mount(WidgetTester tester) async {
+    await tester.pumpWidget(
+      BlocProvider<AuthBloc>.value(
+        value: bloc,
+        child: const MaterialApp(home: Scaffold(body: LoginBottomSheet())),
+      ),
+    );
+  }
+
+  testWidgets('login form normalizes email and preserves password exactly', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      '  test@example.com  ',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), '  my-password  ');
+    await tester.tap(find.text('Đăng nhập'));
+    await tester.pumpAndSettle();
+
+    expect(repository.email, 'test@example.com');
+    expect(repository.password, '  my-password  ');
+    expect(find.text('ĐĂNG NHẬP'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('invalid form displays validation and sends no login request', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.enterText(find.byType(TextFormField).at(0), 'invalid-email');
+    await tester.enterText(find.byType(TextFormField).at(1), 'short');
+    await tester.tap(find.text('Đăng nhập'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email chưa đúng định dạng'), findsOneWidget);
+    expect(find.text('Mật khẩu tối thiểu 6 ký tự'), findsOneWidget);
+    expect(repository.email, isNull);
+    expect(repository.password, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

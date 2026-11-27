@@ -16,11 +16,11 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int _index = 0;
 
-  final _pages = const [
-    HomePage(),
-    ExplorePage(),
-    BookingPage(),
-    ProfilePage(),
+  late final _pages = [
+    HomePage(onBookingRequested: () => setState(() => _index = 2)),
+    const ExplorePage(),
+    const BookingPage(),
+    const ProfilePage(),
   ];
 
   static const _brandBlue = Color(0xFF005BAC);

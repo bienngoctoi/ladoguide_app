@@ -1,19 +1,16 @@
-import '../../../../core/services/network_service.dart';
+import 'package:dio/dio.dart' hide Headers;
+import 'package:retrofit/retrofit.dart';
+
+import '../../../../core/base/api_response.dart';
 import '../models/destination_model.dart';
 
-class HomeRemoteDataSource {
-  HomeRemoteDataSource(this._networkService);
+part 'home_remote_data_source.g.dart';
 
-  final NetworkService _networkService;
+@RestApi()
+abstract class HomeRemoteDataSource {
+  factory HomeRemoteDataSource(Dio dio, {String? baseUrl}) =
+      _HomeRemoteDataSource;
 
-  Future<List<DestinationModel>> getFeaturedDestinations() async {
-    final response = await _networkService.get<List<DestinationModel>>(
-      '/places/featured',
-      mapper: (raw) {
-        final list = raw as List<dynamic>? ?? [];
-        return list.map((e) => DestinationModel.fromJson(e as Map<String, dynamic>)).toList();
-      },
-    );
-    return response.data ?? [];
-  }
+  @GET('/places/featured')
+  Future<ApiListResponse<DestinationModel>> getFeaturedDestinations();
 }

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/models/destination_model.dart';
+import '../../domain/entities/destination.dart';
 
 enum HomeStatus { initial, loading, success, failure }
 
@@ -12,12 +12,12 @@ class HomeState extends Equatable {
   });
 
   final HomeStatus status;
-  final List<DestinationModel> destinations;
+  final List<Destination> destinations;
   final String? message;
 
   HomeState copyWith({
     HomeStatus? status,
-    List<DestinationModel>? destinations,
+    List<Destination>? destinations,
     String? message,
   }) {
     return HomeState(

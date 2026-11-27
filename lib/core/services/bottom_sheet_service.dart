@@ -7,13 +7,14 @@ class BottomSheetService {
   BottomSheetService(this._navigationService);
 
   final NavigationService _navigationService;
-  bool _isShowing = false;
+  Future<void>? _loginSheet;
 
-  Future<void> showLoginBottomSheet() async {
+  Future<void> showLoginBottomSheet() {
+    final existing = _loginSheet;
+    if (existing != null) return existing;
     final context = _navigationService.context;
-    if (context == null || _isShowing) return;
-    _isShowing = true;
-    await showModalBottomSheet<void>(
+    if (context == null) return Future<void>.value();
+    final sheet = showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -21,6 +22,10 @@ class BottomSheetService {
       barrierColor: Colors.black54,
       builder: (_) => const LoginBottomSheet(),
     );
-    _isShowing = false;
+    final completion = sheet
+        .then<void>((_) {})
+        .whenComplete(() => _loginSheet = null);
+    _loginSheet = completion;
+    return completion;
   }
 }

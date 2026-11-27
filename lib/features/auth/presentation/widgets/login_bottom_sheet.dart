@@ -21,6 +21,13 @@ class _LoginBottomSheetState extends State<LoginBottomSheet> {
   final _formKey = GlobalKey<FormState>();
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final viewInsets = MediaQuery.of(context).viewInsets.bottom;
     return FractionallySizedBox(
@@ -103,12 +110,15 @@ class _LoginBottomSheetState extends State<LoginBottomSheet> {
                             ),
                             validator: (value) {
                               final v = value?.trim() ?? '';
-                              if (v.isEmpty) return 'Vui lòng nhập email';
+                              if (v.isEmpty) {
+                                return 'Vui lòng nhập email';
+                              }
                               final emailRegex = RegExp(
                                 r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
                               );
-                              if (!emailRegex.hasMatch(v))
+                              if (!emailRegex.hasMatch(v)) {
                                 return 'Email chưa đúng định dạng';
+                              }
                               return null;
                             },
                           ),
@@ -121,10 +131,13 @@ class _LoginBottomSheetState extends State<LoginBottomSheet> {
                           PasswordField(
                             controller: _passwordController,
                             validator: (value) {
-                              final v = value?.trim() ?? '';
-                              if (v.isEmpty) return 'Vui lòng nhập mật khẩu';
-                              if (v.length < 6)
+                              final v = value ?? '';
+                              if (v.isEmpty) {
+                                return 'Vui lòng nhập mật khẩu';
+                              }
+                              if (v.length < 6) {
                                 return 'Mật khẩu tối thiểu 6 ký tự';
+                              }
                               return null;
                             },
                           ),
@@ -152,7 +165,7 @@ class _LoginBottomSheetState extends State<LoginBottomSheet> {
                           context.read<AuthBloc>().add(
                             AuthLoginRequested(
                               _emailController.text.trim(),
-                              _passwordController.text.trim(),
+                              _passwordController.text,
                             ),
                           );
                         },

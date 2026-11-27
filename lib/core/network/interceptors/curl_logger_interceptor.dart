@@ -3,16 +3,22 @@ import 'dart:developer';
 
 import 'package:dio/dio.dart';
 
+import 'log_redactor.dart';
+
 /// In lệnh cURL tương đương request (dễ copy debug). Tham khảo tendoo_services.
 /// Không mutate `RequestOptions`/FormData — chỉ đọc để in log.
 class CurlLoggerInterceptor extends Interceptor {
   CurlLoggerInterceptor({
     this.printOnSuccess = true,
     this.convertFormData = true,
-  });
+    void Function(String)? logMessage,
+  }) : _logMessage = logMessage ?? _defaultLog;
 
   final bool printOnSuccess;
   final bool convertFormData;
+  final void Function(String) _logMessage;
+
+  static void _defaultLog(String message) => log(message, name: 'Dio.cURL');
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
@@ -30,40 +36,36 @@ class CurlLoggerInterceptor extends Interceptor {
 
   void _log(RequestOptions options) {
     try {
-      log(_cURLRepresentation(options), name: 'Dio.cURL');
-    } catch (e, st) {
-      log(
-        'Không tạo được cURL',
-        name: 'Dio.cURL',
-        error: e,
-        stackTrace: st,
-      );
+      _logMessage(_cURLRepresentation(options));
+    } catch (_) {
+      // Raw exception messages may contain credentials from the request.
+      _logMessage('Không tạo được cURL');
     }
   }
 
   String _cURLRepresentation(RequestOptions options) {
     final components = <String>['curl -i'];
     if (options.method.toUpperCase() != 'GET') {
-      components.add('-X ${options.method}');
+      components.add('-X ${_quote(options.method)}');
     }
 
-    options.headers.forEach((k, v) {
-      if (k.toLowerCase() != 'cookie') {
-        components.add('-H "$k: $v"');
-      }
+    LogRedactor.map(options.headers).forEach((k, v) {
+      components.add('-H ${_quote('$k: $v')}');
     });
 
-    dynamic payload = options.data;
+    final payload = options.data;
     if (payload != null) {
-      if (payload is FormData && convertFormData) {
-        payload = {for (final f in payload.fields) f.key: f.value};
-      }
-      final data = json.encode(payload).replaceAll('"', '\\"');
-      components.add('-d "$data"');
+      final safePayload = payload is FormData && !convertFormData
+          ? '[multipart body omitted]'
+          : LogRedactor.body(payload);
+      components.add('-d ${_quote(jsonEncode(safePayload))}');
     }
 
-    components.add('"${options.uri}"');
+    components.add(_quote(LogRedactor.uri(options.uri).toString()));
 
     return components.join(' \\\n');
   }
+
+  // A copied diagnostic must not execute shell substitutions in request data.
+  String _quote(String value) => "'${value.replaceAll("'", "'\\''")}'";
 }
