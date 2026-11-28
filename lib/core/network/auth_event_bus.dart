@@ -11,6 +11,8 @@ abstract final class AuthRequestPolicy {
     final path = Uri.parse(options.path).path.replaceAll(RegExp(r'/+$'), '');
     return const [
       '/auth/login',
+      '/auth/register',
+      '/auth/google',
       '/auth/refresh',
       '/auth/logout',
     ].any((endpoint) => path.endsWith(endpoint));

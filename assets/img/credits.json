@@ -1,0 +1,20 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f73622663-1280.jpg",
+   "files": [
+    "photo-f73622663-500.jpg",
+    "photo-f73622663-960.jpg",
+    "photo-f73622663-1280.jpg"
+   ],
+   "id": "f73622663",
+   "alt": "Da Lat Jpg",
+   "by": "Dong Dang",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Da_Lat_Jpg_(160914399).jpeg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

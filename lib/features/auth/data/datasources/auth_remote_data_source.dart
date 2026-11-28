@@ -17,6 +17,16 @@ abstract class AuthRemoteDataSource {
   @Extra({AuthRequestPolicy.skipRecovery: true})
   Future<ApiResponse<AuthTokenModel>> login(@Body() LoginRequest request);
 
+  @POST('/auth/register')
+  @Extra({AuthRequestPolicy.skipRecovery: true})
+  Future<ApiResponse<AuthTokenModel>> register(@Body() RegisterRequest request);
+
+  @POST('/auth/google')
+  @Extra({AuthRequestPolicy.skipRecovery: true})
+  Future<ApiResponse<AuthTokenModel>> loginWithGoogle(
+    @Body() GoogleLoginRequest request,
+  );
+
   @POST('/auth/refresh')
   @Extra({AuthRequestPolicy.skipRecovery: true})
   Future<ApiResponse<AuthTokenModel>> refreshToken(

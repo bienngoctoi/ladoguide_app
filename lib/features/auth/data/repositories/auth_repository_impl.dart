@@ -1,10 +1,11 @@
+import '../../../../core/base/api_response.dart';
 import '../../../../core/storage/storage_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../models/auth_token_model.dart';
 import '../models/auth_request.dart';
 
-class AuthRepositoryImpl implements AuthRepository {
+class AuthRepositoryImpl implements AuthRepository, AuthEnrollmentRepository {
   AuthRepositoryImpl(this._remoteDataSource, this._storageService);
 
   final AuthRemoteDataSource _remoteDataSource;
@@ -54,6 +55,53 @@ class AuthRepositoryImpl implements AuthRepository {
         LoginRequest(email: email, password: password),
       );
       final token = response.requireData(failureMessage: 'Đăng nhập thất bại');
+      await _saveSession(token, revision);
+    } catch (_) {
+      if (revision == _revision) await _clearAfterFailure();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+    String? username,
+  }) {
+    return _authenticate(
+      () => _remoteDataSource.register(
+        RegisterRequest(
+          name: name,
+          email: email,
+          password: password,
+          passwordConfirmation: passwordConfirmation,
+          username: username,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> loginWithGoogle(String accessToken) {
+    return _authenticate(
+      () => _remoteDataSource.loginWithGoogle(GoogleLoginRequest(accessToken)),
+    );
+  }
+
+  Future<void> _authenticate(
+    Future<ApiResponse<AuthTokenModel>> Function() request,
+  ) async {
+    final revision = ++_revision;
+    _sessionBlocked = true;
+    await _mutateStorage(_storageService.clearTokens);
+    try {
+      final response = await request();
+      final token = response.requireData(
+        failureMessage:
+            response.message ?? 'Không thể đăng nhập. Vui lòng thử lại.',
+      );
       await _saveSession(token, revision);
     } catch (_) {
       if (revision == _revision) await _clearAfterFailure();

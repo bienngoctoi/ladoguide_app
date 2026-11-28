@@ -1,178 +1,144 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_nav_bar/google_nav_bar.dart';
-import 'package:ladoguide_app/core/services/bottom_sheet_service.dart';
-import 'package:ladoguide_app/core/services/navigation_service.dart';
+import 'package:ladoguide_app/features/home/data/datasources/discovery_remote_data_source.dart';
+import 'package:ladoguide_app/features/home/data/repositories/discovery_repository_impl.dart';
+import 'package:ladoguide_app/features/home/domain/repositories/discovery_repository.dart';
+import 'package:ladoguide_app/features/home/presentation/bloc/discovery_bloc.dart';
+import 'package:ladoguide_app/core/services/location_service.dart';
+import 'package:ladoguide_app/core/services/permission_service.dart';
+import 'package:ladoguide_app/core/theme/app_theme.dart';
 import 'package:ladoguide_app/di/injection.dart';
-import 'package:ladoguide_app/features/auth/domain/repositories/auth_repository.dart';
-import 'package:ladoguide_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:ladoguide_app/features/home/domain/entities/destination.dart';
-import 'package:ladoguide_app/features/home/domain/repositories/home_repository.dart';
-import 'package:ladoguide_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:ladoguide_app/features/home/presentation/pages/home_page.dart';
-import 'package:ladoguide_app/features/home/presentation/pages/main_page.dart';
 
-class _HomeRepository implements HomeRepository {
-  Future<List<Destination>> Function() load = () async => [];
-  int requests = 0;
-
+class _Adapter implements HttpClientAdapter {
+  bool offline = false;
+  int calls = 0;
   @override
-  Future<List<Destination>> getFeaturedDestinations() {
-    requests++;
-    return load();
-  }
-}
-
-class _AuthRepository implements AuthRepository {
-  bool loggedIn = false;
-
-  @override
-  Future<bool> isLoggedIn() async => loggedIn;
-
-  @override
-  Future<void> clearSession() async {
-    loggedIn = false;
-  }
-
-  @override
-  Future<void> login({required String email, required String password}) async {
-    loggedIn = true;
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? body,
+    Future<void>? cancel,
+  ) async {
+    calls++;
+    if (offline) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode({'success': true, 'data': []}),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
-  Future<void> logout() async {
-    loggedIn = false;
-  }
-
-  @override
-  Future<bool> refreshToken() async => loggedIn;
-}
-
-class _LoginSheet extends BottomSheetService {
-  _LoginSheet(this.onOpen) : super(NavigationService());
-
-  final Future<void> Function() onOpen;
-  int opens = 0;
-
-  @override
-  Future<void> showLoginBottomSheet() {
-    opens++;
-    return onOpen();
-  }
+  void close({bool force = false}) {}
 }
 
 void main() {
-  setUp(() async => sl.reset());
-  tearDown(() async => sl.reset());
-
-  testWidgets('error and empty states both allow retry and pull refresh', (
-    tester,
-  ) async {
-    final repository = _HomeRepository()
-      ..load = () async => throw Exception('Offline');
-    sl.registerFactory(() => HomeBloc(repository));
-
-    await tester.pumpWidget(const MaterialApp(home: HomePage()));
-    await tester.pumpAndSettle();
-    expect(find.text('Không tải được dữ liệu Home'), findsOneWidget);
-
-    repository.load = () async => [];
-    await tester.tap(find.text('Tải lại'));
-    await tester.pumpAndSettle();
-    expect(find.text('Chưa có dữ liệu điểm đến'), findsOneWidget);
-    expect(find.text('Tải lại'), findsOneWidget);
-
-    repository.load = () async => [const Destination(id: 1, name: 'Đà Lạt')];
-    await tester.drag(find.byType(ListView), const Offset(0, 400));
-    await tester.pumpAndSettle();
-    expect(repository.requests, 3);
-    expect(find.text('Đà Lạt'), findsOneWidget);
-    expect(find.text('Chưa có đánh giá'), findsOneWidget);
-    expect(find.text('Chưa có thông tin giá'), findsOneWidget);
-    expect(find.text('Lịch trình nổi bật'), findsNothing);
-    expect(find.text('Cẩm nang du lịch'), findsNothing);
-    expect(find.text('4.5'), findsNothing);
+  setUpAll(() async {
+    final loader = FontLoader('Geist')
+      ..addFont(rootBundle.load('assets/fonts/Geist.ttf'));
+    await loader.load();
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
   });
-
-  testWidgets('refresh errors keep loaded cards and search text', (
+  setUp(() => sl.reset());
+  tearDown(() => sl.reset());
+  testWidgets('Home failed feed can retry without hiding navigation or hero', (
     tester,
   ) async {
-    final repository = _HomeRepository()
-      ..load = () async => [const Destination(id: 1, name: 'Đà Lạt')];
-    sl.registerFactory(() => HomeBloc(repository));
-
-    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    final adapter = _Adapter()..offline = true;
+    sl.registerSingleton(
+      DiscoveryRemoteDataSource(
+        Dio(BaseOptions(baseUrl: 'https://fixture.invalid/api'))
+          ..httpClientAdapter = adapter,
+      ),
+    );
+    sl.registerSingleton<DiscoveryRepository>(
+      DiscoveryRepositoryImpl(
+        sl<DiscoveryRemoteDataSource>(),
+        LocationService(),
+        PermissionService(),
+      ),
+    );
+    sl.registerFactory(() => DiscoveryBloc(sl<DiscoveryRepository>()));
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const HomePage()),
+    );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Đà');
-    await tester.pump();
-
-    repository.load = () async => throw Exception('Offline');
-    final completion = tester
-        .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
-        .show();
+    expect(find.text('Địa điểm & lịch trình\nở Lâm Đồng.'), findsOneWidget);
+    final feed = find.text('Thử lại').first;
+    for (var i = 0; i < 8 && tester.getCenter(feed).dy > 550; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
+    adapter.offline = false;
+    await tester.tap(find.text('Thử lại').first);
     await tester.pumpAndSettle();
-    await completion;
-
-    expect(find.text('Đà Lạt'), findsOneWidget);
-    expect(find.textContaining('Đang hiển thị dữ liệu đã tải'), findsOneWidget);
-    final field = tester.widget<TextFormField>(find.byType(TextFormField));
-    expect(field.controller!.text, 'Đà');
+    expect(find.text('Chưa có nội dung'), findsWidgets);
+    expect(adapter.calls, greaterThanOrEqualTo(3));
+    expect(tester.takeException(), isNull);
   });
-
-  testWidgets('Booking waits for login and selects its real tab', (
-    tester,
-  ) async {
-    final homeRepository = _HomeRepository();
-    sl.registerFactory(() => HomeBloc(homeRepository));
-    final authRepository = _AuthRepository();
-    final authBloc = AuthBloc(authRepository);
-    addTearDown(authBloc.close);
-    final sheet = _LoginSheet(() async {
-      authRepository.loggedIn = true;
-      await authBloc.restoreSession();
+  for (final width in [320.0, 390.0, 768.0, 1440.0]) {
+    testWidgets('Home fits $width and respects large text', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, width >= 1000 ? 900 : 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      sl.registerSingleton(
+        DiscoveryRemoteDataSource(
+          Dio(BaseOptions(baseUrl: 'https://fixture.invalid/api'))
+            ..httpClientAdapter = _Adapter(),
+        ),
+      );
+      sl.registerSingleton<DiscoveryRepository>(
+        DiscoveryRepositoryImpl(
+          sl<DiscoveryRemoteDataSource>(),
+          LocationService(),
+          PermissionService(),
+        ),
+      );
+      sl.registerFactory(() => DiscoveryBloc(sl<DiscoveryRepository>()));
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+            child: child!,
+          ),
+          home: RepaintBoundary(key: key, child: const HomePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (width != 320) {
+        await tester.runAsync(() async {
+          final image =
+              await (key.currentContext!.findRenderObject()
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File(
+            'docs/qa/home-${width.toInt()}.png',
+          ).writeAsBytes(data!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
     });
-    sl.registerSingleton<BottomSheetService>(sheet);
-
-    await tester.pumpWidget(
-      BlocProvider.value(
-        value: authBloc,
-        child: const MaterialApp(home: MainPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.widget<GNav>(find.byType(GNav)).selectedIndex, 0);
-
-    await tester.tap(find.byTooltip('Mở Booking'));
-    await tester.pumpAndSettle();
-    expect(sheet.opens, 1);
-    expect(tester.widget<GNav>(find.byType(GNav)).selectedIndex, 2);
-    expect(
-      find.text(
-        'Booking history và tạo booking sẽ triển khai ở bước tiếp theo.',
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('canceling login keeps Home selected', (tester) async {
-    sl.registerFactory(() => HomeBloc(_HomeRepository()));
-    final authBloc = AuthBloc(_AuthRepository());
-    addTearDown(authBloc.close);
-    final sheet = _LoginSheet(() async {});
-    sl.registerSingleton<BottomSheetService>(sheet);
-
-    await tester.pumpWidget(
-      BlocProvider.value(
-        value: authBloc,
-        child: const MaterialApp(home: MainPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Mở Booking'));
-    await tester.pumpAndSettle();
-
-    expect(sheet.opens, 1);
-    expect(tester.widget<GNav>(find.byType(GNav)).selectedIndex, 0);
-  });
+  }
 }

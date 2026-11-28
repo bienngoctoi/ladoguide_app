@@ -1,79 +1,102 @@
 import 'package:flutter/material.dart';
-import 'package:google_nav_bar/google_nav_bar.dart';
-
-import '../../../booking/presentation/pages/booking_page.dart';
+import '../../../catalog/presentation/pages/map_page.dart';
 import '../../../explore/presentation/pages/explore_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../trips/presentation/pages/trips_page.dart';
 import 'home_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
-
   @override
   State<MainPage> createState() => _MainPageState();
 }
 
 class _MainPageState extends State<MainPage> {
-  int _index = 0;
-
-  late final _pages = [
-    HomePage(onBookingRequested: () => setState(() => _index = 2)),
-    const ExplorePage(),
-    const BookingPage(),
-    const ProfilePage(),
+  int index = 0;
+  final Map<int, Widget> _pages = {0: const HomePage()};
+  static const labels = [
+    'Trang chủ',
+    'Khám phá',
+    'Bản đồ',
+    'Lịch trình',
+    'Tài khoản',
   ];
-
-  static const _brandBlue = Color(0xFF005BAC);
-  static const _inactiveIcon = Color(0xFF8A97A8);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFF8FBFF), Color(0xFFFFFFFF)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1A005BAC),
-              blurRadius: 28,
-              spreadRadius: 0,
-              offset: Offset(0, -8),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(12),
-        child: SafeArea(
-          top: false,
-          child: GNav(
-            selectedIndex: _index,
-            onTabChange: (value) => setState(() => _index = value),
-            rippleColor: _brandBlue.withValues(alpha: 0.08),
-            hoverColor: _brandBlue.withValues(alpha: 0.08),
-            haptic: true,
-            curve: Curves.easeOutCubic,
-            duration: const Duration(milliseconds: 100),
-            gap: 8,
-            iconSize: 23,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            tabBorderRadius: 16,
-            tabBackgroundColor: _brandBlue.withValues(alpha: 0.12),
-            color: _inactiveIcon,
-            activeColor: _brandBlue,
-            tabMargin: const EdgeInsets.symmetric(horizontal: 2),
-            tabs: const [
-              GButton(icon: Icons.home_rounded, text: 'Home'),
-              GButton(icon: Icons.explore_rounded, text: 'Explore'),
-              GButton(icon: Icons.calendar_month_rounded, text: 'Booking'),
-              GButton(icon: Icons.person_rounded, text: 'Profile'),
-            ],
-          ),
-        ),
-      ),
+  static const icons = [
+    Icons.home_outlined,
+    Icons.explore_outlined,
+    Icons.map_outlined,
+    Icons.route_outlined,
+    Icons.person_outline,
+  ];
+  static const selected = [
+    Icons.home_rounded,
+    Icons.explore_rounded,
+    Icons.map_rounded,
+    Icons.route_rounded,
+    Icons.person_rounded,
+  ];
+  void select(int value) => setState(() {
+    index = value;
+    _pages.putIfAbsent(
+      value,
+      () => switch (value) {
+        1 => const ExplorePage(),
+        2 => const MapPage(),
+        3 => const TripsPage(),
+        4 => const ProfilePage(),
+        _ => const HomePage(),
+      },
     );
-  }
+  });
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= 1024;
+      final content = IndexedStack(
+        index: index,
+        children: List.generate(5, (i) => _pages[i] ?? const SizedBox.shrink()),
+      );
+      return Scaffold(
+        body: wide
+            ? Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: index,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    leading: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Icon(Icons.landscape_rounded, size: 32),
+                    ),
+                    destinations: List.generate(
+                      5,
+                      (i) => NavigationRailDestination(
+                        icon: Icon(icons[i]),
+                        selectedIcon: Icon(selected[i]),
+                        label: Text(labels[i]),
+                      ),
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: content),
+                ],
+              )
+            : content,
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: select,
+                destinations: List.generate(
+                  5,
+                  (i) => NavigationDestination(
+                    icon: Icon(icons[i]),
+                    selectedIcon: Icon(selected[i]),
+                    label: labels[i],
+                  ),
+                ),
+              ),
+      );
+    },
+  );
 }

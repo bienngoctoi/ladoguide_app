@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/base/error_message.dart';
+
 import '../../domain/repositories/auth_repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
@@ -23,6 +25,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthStarted>(_onStarted);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
+    on<AuthRegisterRequested>(
+      (event, emit) => _enroll(
+        emit,
+        event.email,
+        (repository) => repository.register(
+          name: event.name,
+          email: event.email,
+          password: event.password,
+          passwordConfirmation: event.passwordConfirmation,
+          username: event.username,
+        ),
+      ),
+    );
+    on<AuthGoogleLoginRequested>(
+      (event, emit) => _enroll(
+        emit,
+        event.email,
+        (repository) => repository.loginWithGoogle(event.accessToken),
+      ),
+    );
     on<_SessionRestoreRequested>((event, emit) async {
       event.completion.complete(await _restore(emit));
     });
@@ -125,13 +147,40 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (operation == _operation && !emit.isDone) {
         emit(AuthState(status: AuthStatus.authenticated, email: event.email));
       }
-    } catch (_) {
+    } catch (error) {
       if (operation == _operation && !emit.isDone) {
         emit(
-          const AuthState(
+          AuthState(
             status: AuthStatus.failure,
-            message:
-                'Đăng nhập thất bại. Vui lòng kiểm tra thông tin và kết nối.',
+            message: ErrorMessage.from(error),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _enroll(
+    Emitter<AuthState> emit,
+    String email,
+    Future<void> Function(AuthEnrollmentRepository) action,
+  ) async {
+    final operation = ++_operation;
+    emit(const AuthState(status: AuthStatus.loading));
+    try {
+      final repository = _authRepository;
+      if (repository is! AuthEnrollmentRepository) {
+        throw StateError('Đăng ký hiện chưa khả dụng.');
+      }
+      await action(repository as AuthEnrollmentRepository);
+      if (operation == _operation && !emit.isDone) {
+        emit(AuthState(status: AuthStatus.authenticated, email: email));
+      }
+    } catch (error) {
+      if (operation == _operation && !emit.isDone) {
+        emit(
+          AuthState(
+            status: AuthStatus.failure,
+            message: ErrorMessage.from(error),
           ),
         );
       }

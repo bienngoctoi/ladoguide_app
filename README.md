@@ -1,9 +1,9 @@
 # Ladoguide mobile
 
-Flutter application for exploring destinations in Lâm Đồng. The current mobile
-features include featured places, email/password login, session refresh and
-logout. Explore and Booking remain placeholders; there is no booking API flow
-or user profile API integration yet.
+Flutter application for exploring destinations in Lâm Đồng, with authentication,
+place discovery, articles, maps, vouchers, reviews, trip planning and account
+management. Booking remains an informational page; it does not implement a
+booking API flow.
 
 ## Development
 
@@ -24,7 +24,39 @@ dependencies; do not delete it to work around resolution errors.
 Source is organized by feature under `lib/features`, with shared networking,
 storage, services and widgets in `lib/core`. `lib/di/injection.dart` wires
 dependencies. AuthBloc is owned by GetIt and exposed using `BlocProvider.value`;
-screen-specific HomeBlocs are factories owned by their providers.
+screen-specific blocs are factories or parameterized instances owned and closed
+by their providers/widgets.
+
+### Feature architecture
+
+Use the existing auth/home dependency direction for every feature:
+
+```text
+features/<feature>/
+  data/
+    datasources/   # Retrofit clients and local storage adapters
+    models/        # Request serialization and API-specific models
+    repositories/  # Implementations of domain contracts
+  domain/
+    entities/      # Transport-independent values where needed
+    repositories/  # Abstract contracts
+  presentation/
+    bloc/          # Separate *_bloc.dart, *_event.dart, *_state.dart
+    pages/
+    widgets/
+```
+
+Presentation imports domain contracts, never data implementations, Dio or
+Retrofit. Repository implementations validate/map responses and delegate HTTP
+to their feature data source. Keep endpoint paths in data sources and register
+repositories/clients in `lib/di/injection.dart`. Every remote client receives
+`sl<DioClient>().dio`, preserving authentication recovery and shared interceptors.
+Keep field controllers and transient visual selections local to widgets; use
+feature blocs for asynchronous screen/list/action state. Features with no actual
+data flow (such as Booking) do not need empty repository or bloc scaffolding.
+Shared payload, pagination and error utilities live in `lib/core/base`; helpers
+that import Flutter belong to presentation. `test/architecture` guards these
+dependency boundaries.
 
 The API base URL is currently defined in
 `lib/core/constants/app_constants.dart`. Tests use fake HTTP adapters and
@@ -33,9 +65,8 @@ repositories and do not require production credentials or call production.
 ## Retrofit API clients
 
 Remote data sources use [Retrofit](https://pub.dev/packages/retrofit).
-Add or update annotated methods in
-`lib/features/auth/data/datasources/auth_remote_data_source.dart` or
-`lib/features/home/data/datasources/home_remote_data_source.dart`, then run:
+Add or update annotated methods in the owning feature's `data/datasources`
+directory (or `core/network/datasources` for shared infrastructure), then run:
 
 ```sh
 dart run build_runner build

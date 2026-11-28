@@ -1,5 +1,5 @@
 name: ladoguide_app
-description: "A new Flutter project."
+description: "Ladoguide — địa điểm, cẩm nang và lịch trình du lịch Lâm Đồng."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -48,6 +48,12 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   google_nav_bar: ^5.0.7
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  url_launcher: ^6.3.2
+  file_picker: ^10.3.8
+  google_sign_in: ^7.2.0
+  flutter_widget_from_html_core: ^0.17.0
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +78,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

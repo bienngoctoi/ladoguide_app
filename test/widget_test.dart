@@ -65,12 +65,13 @@ void main() {
       '  test@example.com  ',
     );
     await tester.enterText(find.byType(TextFormField).at(1), '  my-password  ');
+    await tester.ensureVisible(find.text('Đăng nhập'));
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
 
     expect(repository.email, 'test@example.com');
     expect(repository.password, '  my-password  ');
-    expect(find.text('ĐĂNG NHẬP'), findsOneWidget);
+    expect(find.text('Đăng nhập tài khoản'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -80,12 +81,13 @@ void main() {
   ) async {
     await mount(tester);
     await tester.enterText(find.byType(TextFormField).at(0), 'invalid-email');
-    await tester.enterText(find.byType(TextFormField).at(1), 'short');
+    await tester.enterText(find.byType(TextFormField).at(1), '');
+    await tester.ensureVisible(find.text('Đăng nhập'));
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Email chưa đúng định dạng'), findsOneWidget);
-    expect(find.text('Mật khẩu tối thiểu 6 ký tự'), findsOneWidget);
+    expect(find.text('Vui lòng nhập email hợp lệ'), findsOneWidget);
+    expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
     expect(repository.email, isNull);
     expect(repository.password, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
